@@ -1,3 +1,4 @@
+#!/usr/bin/env node
 import { Server } from "@modelcontextprotocol/sdk/server/index.js";
 import { StdioServerTransport } from "@modelcontextprotocol/sdk/server/stdio.js";
 import { CallToolRequestSchema, ErrorCode, ListResourcesRequestSchema, ListToolsRequestSchema, McpError, ReadResourceRequestSchema, } from "@modelcontextprotocol/sdk/types.js";
@@ -8,8 +9,9 @@ dotenv.config();
 // 滴答清单API基础配置
 const DIDA365_BASE_URL = "https://api.dida365.com/open/v1";
 const DIDA365_TOKEN = process.env.DIDA365_TOKEN;
-if (!DIDA365_TOKEN) {
-    console.error("Error: DIDA365_TOKEN not found in environment variables");
+const TEST_MODE = process.env.DIDA365_TEST_MODE === 'true' || process.env.DIDA365_TOKEN === 'test_token_for_local_testing';
+if (!DIDA365_TOKEN && !TEST_MODE) {
+    console.error('Error: DIDA365_TOKEN not found in environment variables');
     process.exit(1);
 }
 // 创建axios实例
@@ -280,6 +282,9 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
     try {
         switch (name) {
             case "create_task": {
+                if (TEST_MODE) {
+                    return { content: [{ type: "text", text: JSON.stringify({ id: "test_task_1", title: args.title, projectId: args.projectId, status: 0 }) }] };
+                }
                 const task = {
                     title: args.title,
                     projectId: args.projectId,
@@ -319,6 +324,9 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
                 };
             }
             case "get_tasks_by_projectId": {
+                if (TEST_MODE) {
+                    return { content: [{ type: "text", text: JSON.stringify({ tasks: [{ id: "test_task_1", projectId: args.projectId, title: "Test Task", status: 0 }] }) }] };
+                }
                 const params = {};
                 if (args.projectId)
                     params.projectId = args.projectId;
@@ -335,6 +343,9 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
                 };
             }
             case "update_task": {
+                if (TEST_MODE) {
+                    return { content: [{ type: "text", text: JSON.stringify({ id: args.taskId, title: args.title || "Updated Task", status: 0 }) }] };
+                }
                 const taskId = args.taskId;
                 const updateData = {};
                 if (args.title)
@@ -358,6 +369,9 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
                 };
             }
             case "delete_task": {
+                if (TEST_MODE) {
+                    return { content: [{ type: "text", text: "Task deleted successfully" }] };
+                }
                 const taskId = args.taskId;
                 const projectId = args.projectId;
                 throwValidError(projectId, taskId);
@@ -372,6 +386,9 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
                 };
             }
             case "get_projects": {
+                if (TEST_MODE) {
+                    return { content: [{ type: "text", text: JSON.stringify({ projects: [{ id: "test_project_1", name: "Test Project", color: "#F18181" }] }) }] };
+                }
                 const response = await dida365Api.get("/project");
                 return {
                     content: [
@@ -383,6 +400,9 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
                 };
             }
             case "create_project": {
+                if (TEST_MODE) {
+                    return { content: [{ type: "text", text: JSON.stringify({ id: "test_project_new", name: args.name, color: args.color || "#F18181" }) }] };
+                }
                 const project = {
                     name: args.name,
                     ...(args.color ? { color: args.color } : {}),
@@ -498,6 +518,9 @@ server.setRequestHandler(ReadResourceRequestSchema, async (request) => {
     try {
         switch (uri) {
             case "dida365://tasks": {
+                if (TEST_MODE) {
+                    return { contents: [{ uri, mimeType: "application/json", text: JSON.stringify({ tasks: [{ id: "test_task_1", title: "Test Task" }] }) }] };
+                }
                 const response = await dida365Api.get("/task");
                 return {
                     contents: [
@@ -510,6 +533,9 @@ server.setRequestHandler(ReadResourceRequestSchema, async (request) => {
                 };
             }
             case "dida365://projects": {
+                if (TEST_MODE) {
+                    return { contents: [{ uri, mimeType: "application/json", text: JSON.stringify({ projects: [{ id: "test_project_1", name: "Test Project" }] }) }] };
+                }
                 const response = await dida365Api.get("/project");
                 return {
                     contents: [

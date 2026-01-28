@@ -16,12 +16,15 @@ dotenv.config();
 
 // 滴答清单API基础配置
 const DIDA365_BASE_URL = "https://api.dida365.com/open/v1";
-const DIDA365_TOKEN = process.env.DIDA365_TOKEN;
 
-if (!DIDA365_TOKEN) {
-    console.error("Error: DIDA365_TOKEN not found in environment variables");
+const DIDA365_TOKEN = process.env.DIDA365_TOKEN;
+const TEST_MODE = process.env.DIDA365_TEST_MODE === 'true' || process.env.DIDA365_TOKEN === 'test_token_for_local_testing';
+
+if (!DIDA365_TOKEN && !TEST_MODE) {
+    console.error('Error: DIDA365_TOKEN not found in environment variables');
     process.exit(1);
 }
+
 
 // 创建axios实例
 const dida365Api = axios.create({
